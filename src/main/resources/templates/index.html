@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Enigma</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .rotor {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .result {
+            background: #f0f0f0;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .error h3 {
+            color: #c00;
+        }
+    </style>
+</head>
+<body>
+<h1>Enigma Machine</h1>
+
+<form id="enigmaForm">
+    <label for="message">Message :</label>
+    <textarea id="message" rows="3" placeholder="Enter your message"></textarea>
+
+    <div id="rotors">
+        <div class="rotor">
+            <h3>Rotor 1</h3>
+            <label for="rotor1Type">Type :</label>
+            <select id="rotor1Type">
+                <option>I</option>
+                <option>II</option>
+                <option>III</option>
+                <option>IV</option>
+                <option>V</option>
+            </select>
+            <label for="rotor1Pos">Position (A-Z) :</label>
+            <input id="rotor1Pos" placeholder="Position (A-Z)" maxlength="1" value="A">
+            <label for="rotor1Ring">Ring Setting (A-Z) :</label>
+            <input id="rotor1Ring" placeholder="Ring (A-Z)" maxlength="1" value="A">
+        </div>
+        <div class="rotor">
+            <h3>Rotor 2</h3>
+            <label for="rotor2Type">Type :</label>
+            <select id="rotor2Type">
+                <option>I</option>
+                <option selected>II</option>
+                <option>III</option>
+                <option>IV</option>
+                <option>V</option>
+            </select>
+            <label for="rotor2Pos">Position (A-Z) :</label>
+            <input id="rotor2Pos" placeholder="Position (A-Z)" maxlength="1" value="A">
+            <label for="rotor2Ring">Ring Setting (A-Z) :</label>
+            <input id="rotor2Ring" placeholder="Ring (A-Z)" maxlength="1" value="A">
+        </div>
+        <div class="rotor">
+            <h3>Rotor 3</h3>
+            <label for="rotor3Type">Type :</label>
+            <select id="rotor3Type">
+                <option>I</option>
+                <option>II</option>
+                <option selected>III</option>
+                <option>IV</option>
+                <option>V</option>
+            </select>
+            <label for="rotor3Pos">Position (A-Z) :</label>
+            <input id="rotor3Pos" placeholder="Position (A-Z)" maxlength="1" value="A">
+            <label for="rotor3Ring">Ring Setting (A-Z) :</label>
+            <input id="rotor3Ring" placeholder="Ring (A-Z)" maxlength="1" value="A">
+        </div>
+    </div>
+
+    <label for="reflector">Reflector :</label>
+    <select id="reflector">
+        <option>UKW_A</option>
+        <option selected>UKW_B</option>
+        <option>UKW_C</option>
+    </select>
+
+    <label for="plugboard">Plugboard (e.g., AB CD EF) :</label>
+    <input id="plugboard" placeholder="Optional : AB CD EF">
+
+    <button type="submit">Cipher Message</button>
+</form>
+
+<div id="result" class="result" style="display:none;">
+    <h3>Result :</h3>
+    <p id="cipheredMessage"></p>
+</div>
+
+<div id="error" class="error" style="display:none;">
+    <h3>Error :</h3>
+    <p id="errorMessage"></p>
+</div>
+
+<script>
+    // Function to update rotor options based on current selections
+    function updateRotorOptions() {
+        const rotor1 = document.getElementById('rotor1Type').value;
+        const rotor2 = document.getElementById('rotor2Type').value;
+        const rotor3 = document.getElementById('rotor3Type').value;
+        const selectedRotors = [rotor1, rotor2, rotor3];
+
+        // Update each rotor's options
+        ['rotor1Type', 'rotor2Type', 'rotor3Type'].forEach((rotorId) => {
+            const select = document.getElementById(rotorId);
+            const currentValue = select.value;
+            const options = select.querySelectorAll('option');
+
+            options.forEach(option => {
+                // Disable if selected in another rotor, but not in current rotor
+                option.disabled = selectedRotors.includes(option.value) && option.value !== currentValue;
+            });
+        });
+    }
+
+    // Add event listeners to all rotor selects
+    document.getElementById('rotor1Type').addEventListener('change', updateRotorOptions);
+    document.getElementById('rotor2Type').addEventListener('change', updateRotorOptions);
+    document.getElementById('rotor3Type').addEventListener('change', updateRotorOptions);
+
+    // Initialize on page load
+    updateRotorOptions();
+
+    document.getElementById('enigmaForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Hide previous results/errors
+        document.getElementById('result').style.display = 'none';
+        document.getElementById('error').style.display = 'none';
+
+        const plugboard = document.getElementById('plugboard').value.trim();
+        const payload = {
+            message: document.getElementById('message').value.toUpperCase(),
+            rotors: [
+                {
+                    type: document.getElementById('rotor1Type').value,
+                    position: document.getElementById('rotor1Pos').value.toUpperCase(),
+                    ringSetting: document.getElementById('rotor1Ring').value.toUpperCase()
+                },
+                {
+                    type: document.getElementById('rotor2Type').value,
+                    position: document.getElementById('rotor2Pos').value.toUpperCase(),
+                    ringSetting: document.getElementById('rotor2Ring').value.toUpperCase()
+                },
+                {
+                    type: document.getElementById('rotor3Type').value,
+                    position: document.getElementById('rotor3Pos').value.toUpperCase(),
+                    ringSetting: document.getElementById('rotor3Ring').value.toUpperCase()
+                }
+            ],
+            reflector: document.getElementById('reflector').value,
+            plugboard: plugboard ? plugboard.split(' ') : []
+        };
+
+        try {
+            const response = await fetch('/api/v1/enigma/cipher', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                let errorMsg = 'Invalid configuration';
+                if (error.violations) {
+                    errorMsg = error.violations.map(v => v.message).join(', ');
+                } else if (error.message) {
+                    errorMsg = error.message;
+                }
+                document.getElementById('errorMessage').textContent = errorMsg;
+                document.getElementById('error').style.display = 'block';
+                return;
+            }
+
+            const data = await response.json();
+            document.getElementById('cipheredMessage').textContent = data.cipheredMessage;
+            document.getElementById('result').style.display = 'block';
+        } catch (error) {
+            document.getElementById('errorMessage').textContent = error.message;
+            document.getElementById('error').style.display = 'block';
+        }
+    });
+</script>
+</body>
+</html>
