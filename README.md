@@ -18,8 +18,8 @@ A web application and REST API for encrypting and decrypting messages using the 
 Clone the repository and start the server:
 
 ```bash
-git clone <repository-url>
-cd enigmapi
+git clone https://github.com/dijxt/enigma
+cd enigma
 ./gradlew quarkusDev
 ```
 
